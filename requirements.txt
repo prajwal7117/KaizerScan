@@ -1,0 +1,18 @@
+# KaizerScan runtime requirements (Windows 10/11, Python 3.11+)
+#
+# Install online:
+#   python -m pip install -r requirements.txt
+#
+# Offline / showcase venue (download once where there is internet):
+#   python -m pip download -r requirements.txt -d wheels
+#   python -m pip install --no-index --find-links wheels -r requirements.txt
+
+# Core engine (HTTP client, HTML/JS crawling, bundled vulnerable lab)
+requests>=2.31
+beautifulsoup4>=4.12
+Flask>=3.0
+
+# Optional extras: SSH and MySQL default-credential checks.
+# KaizerScan skips those two checks if these packages are not installed.
+paramiko>=3.4
+pymysql>=1.1

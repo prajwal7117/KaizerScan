@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# KaizerScan runtime data (created locally when you run scans / the lab)
+kaizerscan.db
+kaizerscan.db-*
+scans/
+error.log
+
+# Local research clones (third-party repositories, not part of KaizerScan)
+research/*
+!research/NOTES.md
+
+# Offline pip wheelhouse (python -m pip download -r requirements.txt -d wheels)
+wheels/
