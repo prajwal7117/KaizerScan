@@ -17,3 +17,9 @@ research/*
 
 # Offline pip wheelhouse (python -m pip download -r requirements.txt -d wheels)
 wheels/
+
+# Auto-installed external tools (python run.py tools --install ... / KaizerScan.cmd --install-tools)
+tools/bin/
+tools/downloads/
+tools/nuclei-templates/
+tools/.tools-prompted

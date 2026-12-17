@@ -123,12 +123,20 @@ class SettingsView(View):
         tools.pack(fill="both", expand=True, pady=(0, 8))
         self.tool_body = tk.Frame(tools.body, bg=theme.PANEL)
         self.tool_body.pack(fill="both", expand=True)
+        self._installing = False
+        self.install_status = tk.Label(
+            tools.body, text="", bg=theme.PANEL, fg=theme.TEXT_DIM,
+            font=theme.FONT_UI_XS, anchor="w", justify="left", wraplength=330)
+        self.install_status.pack(fill="x", pady=(6, 0))
         foot = tk.Frame(tools.body, bg=theme.PANEL)
         foot.pack(fill="x", pady=(8, 0))
-        w.Button(foot, "Re-detect", self._detect, icon="refresh", kind="accent",
+        w.Button(foot, "Re-detect", self._detect, icon="refresh", kind="default",
                  bg=theme.PANEL, padx=9, pady=4).pack(side="left")
         w.Button(foot, "Probe versions", self._probe, icon="search",
                  kind="default", bg=theme.PANEL, padx=9, pady=4
+                 ).pack(side="left", padx=(6, 0))
+        w.Button(foot, "Install missing", self._install, icon="download",
+                 kind="accent", bg=theme.PANEL, padx=9, pady=4
                  ).pack(side="left", padx=(6, 0))
 
         paths = w.Card(right, "Paths")
@@ -291,6 +299,84 @@ class SettingsView(View):
         self.toast(f"{detected} external tool(s) detected", "good")
 
     # ------------------------------------------------------------------ #
+    def _install(self) -> None:
+        """Download and install the optional tools that are still missing."""
+        from ...core import provision
+
+        if self._installing:
+            self.toast("tool installation is already running", "info")
+            return
+        missing = [entry for entry in provision.status() if not entry["installed"]]
+        if not missing:
+            self.toast("all optional external tools are already installed", "good")
+            return
+        lines = [f"- {entry['title']} ({entry['size']})" for entry in missing]
+        note = ""
+        if any(entry.get("admin") for entry in missing):
+            note = ("\n\nNmap and Metasploit use their official installers and need "
+                    "Administrator rights (a UAC prompt appears).")
+        if not messagebox.askyesno(
+                "Install missing tools",
+                "Download and install the missing optional tools?\n\n"
+                + "\n".join(lines) + note
+                + "\n\nKaizerScan works without them (built-in fallbacks).",
+                parent=self.winfo_toplevel()):
+            return
+
+        self._installing = True
+        self._set_install_status("starting download ...")
+        self.toast("installing missing tools in the background ...", "info")
+
+        def log(message: str) -> None:
+            self.after(0, lambda m=message: self._set_install_status(m))
+
+        def progress(name: str, done: int, total: int) -> None:
+            if total:
+                text = (f"{name}: {done * 100 // max(total, 1)}% "
+                        f"({provision.human_size(done)} / {provision.human_size(total)})")
+            else:
+                text = f"{name}: {provision.human_size(done)}"
+            try:
+                self.after(0, lambda t=text: self._set_install_status(t))
+            except Exception:
+                pass
+
+        keys = [entry["key"] for entry in missing]
+
+        def work() -> None:
+            results: dict[str, bool] = {}
+            try:
+                results = provision.install(keys, log=log, progress=progress)
+            except Exception as exc:  # pragma: no cover - defensive
+                log(f"install failed: {exc}")
+            try:
+                self.after(0, lambda: self._install_done(results))
+            except Exception:
+                pass
+
+        threading.Thread(target=work, name="kzr-provision", daemon=True).start()
+
+    def _set_install_status(self, text: str, color: str = theme.TEXT_DIM) -> None:
+        try:
+            self.install_status.configure(text=short_text(text, 62), fg=color)
+        except Exception:
+            pass
+
+    def _install_done(self, results: dict[str, bool]) -> None:
+        self._installing = False
+        self._detect()
+        ok = sum(1 for value in results.values() if value)
+        failed = [key for key, value in results.items() if not value]
+        if failed:
+            self._set_install_status(
+                f"{ok} installed, {len(failed)} failed: {', '.join(failed)}",
+                theme.ORANGE)
+            self.toast(f"installed {ok} tool(s); failed: {', '.join(failed)}", "warn")
+        else:
+            self._set_install_status(f"{ok} tool(s) installed", theme.GREEN)
+            self.toast(f"{ok} external tool(s) installed", "good")
+
+    # ------------------------------------------------------------------ #
     def _open_scans(self) -> None:
         os.makedirs(util.OUT_DIR, exist_ok=True)
         try:
@@ -305,6 +391,11 @@ class SettingsView(View):
             self.toast("database path copied", "good")
         except Exception:
             pass
+
+
+def short_text(text: str, limit: int = 62) -> str:
+    text = " ".join((text or "").split())
+    return text if len(text) <= limit else text[: limit - 1] + "\u2026"
 
 
 def short_path(path: str, limit: int = 54) -> str:

@@ -16,13 +16,18 @@ import time
 from typing import Any
 
 from .. import util
-from . import toolbox
+from . import provision, toolbox
 from .context import Context
 from .models import Finding
 
 
 def nuclei_path() -> str:
     return toolbox.nuclei_path()
+
+
+def templates_dir() -> str:
+    """Local template corpus installed by ``run.py tools --install``."""
+    return provision.TEMPLATES_DIR if provision.templates_ready() else ""
 
 
 def available() -> bool:
@@ -51,6 +56,9 @@ class NucleiCheck:
             "-bulk-size", "10", "-concurrency", "10",
             "-severity", "critical,high,medium",
         ]
+        templates = templates_dir()
+        if templates:
+            cmd.extend(["-t", templates])
         ctx.bus.log("msf", f"nuclei: {' '.join(cmd)}")
         started = time.time()
         try:

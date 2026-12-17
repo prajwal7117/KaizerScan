@@ -56,8 +56,15 @@ def _hidden(paths: Iterable[str]) -> str:
     return ""
 
 
+def _tools_bin(name: str) -> str:
+    """Portable binaries installed by ``provision.py`` live in tools/bin."""
+    return os.path.join(util.ROOT, "tools", "bin", name)
+
+
 def subfinder_path() -> str:
     return which("subfinder") or _hidden([
+        _tools_bin("subfinder.exe"),
+        _tools_bin("subfinder"),
         os.path.join(os.path.expanduser("~"), "go", "bin", "subfinder.exe"),
         os.path.join(os.path.expanduser("~"), "go", "bin", "subfinder"),
     ])
@@ -68,6 +75,7 @@ def nmap_path() -> str:
     if found:
         return found
     return _hidden([
+        _tools_bin("nmap.exe"),
         r"C:\Program Files (x86)\Nmap\nmap.exe",
         r"C:\Program Files\Nmap\nmap.exe",
     ])
@@ -77,7 +85,40 @@ def nuclei_path() -> str:
     found = which("nuclei")
     if found:
         return found
-    return _hidden([os.path.join(os.path.expanduser("~"), "go", "bin", "nuclei.exe")])
+    return _hidden([
+        _tools_bin("nuclei.exe"),
+        _tools_bin("nuclei"),
+        os.path.join(os.path.expanduser("~"), "go", "bin", "nuclei.exe"),
+    ])
+
+
+def _msf_path(tool: str) -> str:
+    found = which(tool) or which(tool + ".bat")
+    if found:
+        return found
+    names = (tool + ".bat", tool + ".exe", tool)
+    roots = [
+        os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"),
+                     "Metasploit Framework"),
+        os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
+                     "Metasploit Framework"),
+        os.environ.get("ProgramW6432", r"C:\Program Files") + r"\Metasploit Framework",
+        r"C:\metasploit-framework",
+        os.path.join(os.path.expanduser("~"), "metasploit-framework"),
+    ]
+    candidates: list[str] = []
+    for root in roots:
+        candidates.extend(os.path.join(root, "bin", name) for name in names)
+        candidates.extend(os.path.join(root, name) for name in names)
+    return _hidden(candidates)
+
+
+def msfconsole_path() -> str:
+    return _msf_path("msfconsole")
+
+
+def msfvenom_path() -> str:
+    return _msf_path("msfvenom")
 
 
 def _version(path: str, args: tuple[str, ...]) -> str:
@@ -94,18 +135,25 @@ def _version(path: str, args: tuple[str, ...]) -> str:
         return ""
 
 
+def _path_for(name: str) -> str:
+    if name == "subfinder":
+        return subfinder_path()
+    if name == "nmap":
+        return nmap_path()
+    if name == "nuclei":
+        return nuclei_path()
+    if name == "msfconsole":
+        return msfconsole_path()
+    if name == "msfvenom":
+        return msfvenom_path()
+    return which(name)
+
+
 def detect_tools(with_versions: bool = False) -> list[dict[str, Any]]:
     """Fast PATH probe (and optionally a bounded --version call)."""
     out: list[dict[str, Any]] = []
     for name, purpose, args in TOOLS:
-        if name == "subfinder":
-            path = subfinder_path()
-        elif name == "nmap":
-            path = nmap_path()
-        elif name == "nuclei":
-            path = nuclei_path()
-        else:
-            path = which(name)
+        path = _path_for(name)
         out.append({
             "name": name,
             "path": path,
@@ -121,7 +169,7 @@ def summary() -> dict[str, bool]:
         "subfinder": bool(subfinder_path()),
         "nmap": bool(nmap_path()),
         "nuclei": bool(nuclei_path()),
-        "metasploit": bool(which("msfconsole")),
+        "metasploit": bool(msfconsole_path()),
     }
 
 

@@ -36,6 +36,31 @@ if errorlevel 1 (
   %PYEXE% %PYARGS% -m pip install -r requirements.txt
 )
 
+rem ------------------------------------------------------------------ optional external tools
+if /i "%~1"=="--install-tools" goto install_tools
+if exist "tools\bin\nuclei.exe" goto launch
+if exist "tools\.tools-prompted" goto launch
+echo.
+echo Optional external tools for KaizerScan: nuclei, subfinder, Nmap and Metasploit.
+echo KaizerScan works without them - the built-in engine is always available.
+choice /c YN /m "Download and install the missing tools now"
+if errorlevel 2 goto tools_skip
+
+:install_tools
+echo.
+echo Installing optional external tools (UAC may be requested for Nmap / Metasploit)...
+%PYEXE% %PYARGS% run.py tools --install "%~2"
+pause
+if /i "%~1"=="--install-tools" exit /b 0
+goto launch
+
+:tools_skip
+if not exist "tools" mkdir "tools" >nul 2>&1
+echo prompted> "tools\.tools-prompted"
+echo Skipping external tools - KaizerScan will start with the built-in engine.
+goto launch
+
+:launch
 rem ------------------------------------------------------------------ launch
 echo Starting KaizerScan...
 if defined PYW (

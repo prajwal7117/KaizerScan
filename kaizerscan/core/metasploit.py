@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 import time
@@ -18,6 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from .. import util
+from . import toolbox
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
@@ -37,8 +37,8 @@ class Metasploit:
     def __init__(self, bus: Any, cfg: dict | None = None):
         self.bus = bus
         self.cfg = cfg or {}
-        self.console = shutil.which("msfconsole") or ""
-        self.venom = shutil.which("msfvenom") or ""
+        self.console = toolbox.msfconsole_path()
+        self.venom = toolbox.msfvenom_path()
         self._workdir = os.path.join(util.OUT_DIR, "msf")
         os.makedirs(self._workdir, exist_ok=True)
         self.sessions: list[str] = []

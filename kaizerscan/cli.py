@@ -224,6 +224,63 @@ def cmd_targets(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_tools(args: argparse.Namespace) -> int:
+    from .core import provision
+
+    if args.install is None:
+        print(f"{APP_NAME} external tools (all optional - built-in fallbacks are used when missing)")
+        print(f"install folder: {provision.TOOLS_DIR}\n")
+        for row in provision.status():
+            mark = "installed" if row["installed"] else "missing  "
+            where = row["path"] or f"not installed ({row['size']} download)"
+            print(f"  [{mark}] {row['title']:<20} {where}")
+        print("\nInstall:   python run.py tools --install all")
+        print("       or: python run.py tools --install nuclei,nuclei-templates,nmap")
+        print("Launcher:  KaizerScan.cmd --install-tools")
+        print("GUI:       Settings -> External tools -> Install missing")
+        return 0
+
+    try:
+        keys = provision.resolve_names(args.install)
+    except ValueError as exc:
+        print(f"error: {exc}")
+        return 2
+    print(f"{APP_NAME} tool installer: {', '.join(keys)}")
+    print(f"install folder: {provision.TOOLS_DIR}")
+    print("Nmap and Metasploit use their official installers and will ask for Administrator rights (UAC).\n")
+    line_width = {"n": 0}
+
+    def log(message: str) -> None:
+        if line_width["n"]:
+            sys.stdout.write("\r" + " " * line_width["n"] + "\r")
+            line_width["n"] = 0
+        print(f"[tools] {message}", flush=True)
+
+    def progress(name: str, done: int, total: int) -> None:
+        if total:
+            line = (f"  {name:<18} {done * 100 // max(total, 1):3d}%  "
+                    f"{provision.human_size(done)} / {provision.human_size(total)}")
+        else:
+            line = f"  {name:<18} {provision.human_size(done)}"
+        pad = max(0, 78 - len(line))
+        sys.stdout.write("\r" + line + " " * pad)
+        sys.stdout.flush()
+        line_width["n"] = len(line) + pad
+
+    results = provision.install(keys, log=log, progress=progress, force=bool(args.force))
+    if line_width["n"]:
+        sys.stdout.write("\n")
+    print()
+    failed = [key for key, ok in results.items() if not ok]
+    if failed:
+        print(f"not installed: {', '.join(failed)}")
+        print("Nmap / Metasploit installers need Administrator rights - re-run from an "
+              "elevated prompt if the UAC prompt was declined.")
+        return 1
+    print(f"{len(results)} tool(s) ready. Run 'python run.py tools' to see paths.")
+    return 0
+
+
 # --------------------------------------------------------------------------- #
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -237,6 +294,7 @@ def build_parser() -> argparse.ArgumentParser:
             "  kaizerscan scan https://lab.local --authorized --nuclei\n"
             "  kaizerscan report --run 20260101-120000-lab\n"
             "  kaizerscan coverage --markdown\n"
+            "  kaizerscan tools --install all\n"
             "  kaizerscan lab --port 5000\n"
         ),
     )
@@ -284,6 +342,17 @@ def build_parser() -> argparse.ArgumentParser:
     targets = sub.add_parser("list", help="list checks and their coverage status")
     targets.add_argument("--status", default="", choices=("", *coverage.STATUSES))
     targets.set_defaults(func=cmd_targets)
+
+    tools = sub.add_parser(
+        "tools", help="show or install optional external tools "
+                      "(nuclei, templates, subfinder, Nmap, Metasploit)")
+    tools.add_argument(
+        "--install", nargs="?", const="all", default=None, metavar="NAMES",
+        help="download and install tools: all or a comma-separated list "
+             "(nuclei, nuclei-templates, subfinder, nmap, metasploit)")
+    tools.add_argument("--force", action="store_true",
+                       help="download/reinstall even when already present")
+    tools.set_defaults(func=cmd_tools)
 
     lab = sub.add_parser("lab", help="start the bundled vulnerable lab")
     lab.add_argument("--host", default="127.0.0.1")

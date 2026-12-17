@@ -26,6 +26,19 @@ python -m pip install -r requirements.txt
 `KaizerScan.cmd` also runs `pip install -r requirements.txt` automatically the
 first time it starts. No Administrator rights are needed.
 
+**Can anyone run it?** Yes. The only hard requirement is Python 3.11+ — the
+scanner engine, GUI, CLI, bundled lab and reports all work with just the pip
+packages above. The external binaries (`nuclei`, `subfinder`, `nmap`,
+Metasploit) are **optional** and can be downloaded automatically (see
+[External tools](#external-tools)). On the first start, `KaizerScan.cmd` offers
+to fetch them; you can also run it unattended:
+
+```bat
+KaizerScan.cmd --install-tools
+:: or pick individual tools:
+KaizerScan.cmd --install-tools nuclei,nmap
+```
+
 **Offline / venue setup (no internet at the stall):** download the packages
 once on a PC that has internet, copy the `wheels` folder together with the
 project, then install from it on the venue laptop:
@@ -113,15 +126,46 @@ database, so the terminal, findings table and reports cannot drift.
 
 ### External tools
 
-KaizerScan **borrows** installed binaries instead of reimplementing them:
+KaizerScan **borrows** installed binaries instead of reimplementing them. They
+are not pip packages and not required — missing tools fall back to the
+in-process Python implementation and the Settings view says exactly what is
+missing.
 
-* `subfinder` — passive subdomain enumeration
-* `nmap` — TCP connect port/service scan (`-sT -sV`, XML output)
-* `nuclei` — template corpus
-* `msfconsole` / `msfvenom` — resource scripts and payload modules
+| Tool | Used for | Installed by KaizerScan to |
+| --- | --- | --- |
+| `nuclei` | template based CVE / misconfiguration checks | `tools/bin/nuclei.exe` |
+| `nuclei-templates` | official template corpus | `tools/nuclei-templates/` |
+| `subfinder` | passive subdomain enumeration | `tools/bin/subfinder.exe` |
+| `nmap` | TCP connect port/service scan (`-sT -sV`, XML output) | official Windows installer (silent) |
+| `msfconsole` / `msfvenom` | resource scripts and payload modules | official Metasploit MSI (silent) |
 
-Everything degrades gracefully: missing tools fall back to the in-process
-Python implementation and the Settings view says exactly what is missing.
+**Automatic download / install (Windows):**
+
+```bat
+python run.py tools                          :: show installed / missing tools
+python run.py tools --install all            :: nuclei, templates, subfinder, Nmap, Metasploit
+python run.py tools --install nuclei,nmap    :: only the ones you want
+python run.py tools --install all --force    :: re-download even if present
+```
+
+or double-click **`KaizerScan.cmd`** (it asks once on first run) / run
+`KaizerScan.cmd --install-tools`, or in the GUI open **Settings → External
+tools → Install missing**.
+
+* Portable tools (`nuclei`, `subfinder`, templates) are downloaded from their
+  official GitHub releases into `tools/` inside the project, so a copied folder
+  keeps working and needs no Administrator rights.
+* Nmap and Metasploit use their official installers
+  (`nmap.org/dist`, `windows.metasploit.com`); they are cached in
+  `tools/downloads/`, run silently and prompt for **Administrator (UAC)**
+  rights.
+* Manual downloads if you prefer: <https://github.com/projectdiscovery/nuclei/releases>,
+  <https://github.com/projectdiscovery/subfinder/releases>,
+  <https://nmap.org/download.html>, <https://www.metasploit.com/download>.
+  KaizerScan also finds tools already on `PATH` or in their default install
+  folders.
+* For an offline stall: install the tools once on a PC with internet and copy
+  the whole project folder (including `tools/`) to the venue laptop.
 
 ---
 
@@ -177,6 +221,9 @@ KaizerScan/
     gui/                  Tk shell, theme, widgets, eight views
     lab/vulnapp.py        deliberately vulnerable target
   scans/                  generated reports (per run)
+  tools/bin/              auto-installed nuclei.exe / subfinder.exe (created on demand)
+  tools/nuclei-templates/ auto-installed template corpus (created on demand)
+  tools/downloads/        cached installer/zip downloads (created on demand)
   kaizerscan.db           run/finding/traffic history
   run.py, KaizerScan.cmd  launchers
 ```
@@ -202,3 +249,9 @@ python -m pip install --no-index --find-links wheels -r requirements.txt
 
 The GUI itself has no third-party dependency. Assets are generated at build
 time by `tools/make_assets.py`; the application never imports Pillow.
+
+Optional external binaries (`nuclei`, `nuclei-templates`, `subfinder`, `nmap`,
+Metasploit) are listed in `requirements.txt` as comments and can be downloaded
+automatically with `python run.py tools --install all`,
+`KaizerScan.cmd --install-tools` or **Settings → External tools → Install
+missing**. Everything still works without them.

@@ -17,6 +17,7 @@ import tkinter as tk
 from typing import Any
 
 from .. import APP_NAME, APP_TAGLINE, AUTHOR, __version__, util
+from ..core import toolbox
 from . import theme
 from .widgets import Button
 
@@ -151,11 +152,8 @@ def _system_rows() -> list[tuple[str, str, str]]:
         py = platform.python_version()
     except Exception:
         py = sys.version.split()[0]
-    msf = _tool("msfconsole")
-    nuclei = _tool("nuclei") or os.path.join(
-        os.path.expanduser("~"), "go", "bin", "nuclei.exe")
-    if not os.path.exists(nuclei):
-        nuclei = ""
+    msf = toolbox.msfconsole_path()
+    nuclei = toolbox.nuclei_path()
     return [
         ("python", py, theme.TEXT),
         ("requests", "installed" if _installed("requests") else "missing",

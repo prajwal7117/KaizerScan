@@ -16,3 +16,25 @@ Flask>=3.0
 # KaizerScan skips those two checks if these packages are not installed.
 paramiko>=3.4
 pymysql>=1.1
+
+# ---------------------------------------------------------------------------
+# External tools (NOT pip packages - optional, KaizerScan falls back to its
+# built-in Python implementation when they are missing):
+#
+#   nuclei (+ nuclei templates)  https://github.com/projectdiscovery/nuclei
+#   subfinder                    https://github.com/projectdiscovery/subfinder
+#   Nmap                         https://nmap.org/download.html
+#   Metasploit Framework         https://www.metasploit.com/download
+#
+# Download and install them automatically (Windows):
+#   python -m pip install -r requirements.txt
+#   python run.py tools                    # show what is installed / missing
+#   python run.py tools --install all      # nuclei, templates, subfinder, Nmap, Metasploit
+#   python run.py tools --install nuclei,nuclei-templates,nmap
+# or run:  KaizerScan.cmd --install-tools
+# or GUI:  Settings -> External tools -> Install missing
+#
+# Portable binaries go to tools/bin, templates to tools/nuclei-templates and
+# installers are cached in tools/downloads. Nmap and Metasploit installers
+# request Administrator rights (UAC); the other tools need no admin rights.
+# ---------------------------------------------------------------------------
