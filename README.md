@@ -6,9 +6,24 @@ request/response evidence and report exports.
 
 Built by **Prajwal Yadav**.
 
+> [!TIP]
+> **Anyone can run it — no coding needed.** Install **Python 3.11+** from
+> <https://www.python.org/downloads/> (tick **Add python.exe to PATH**), then
+> double-click **`KaizerScan.cmd`**. It automatically installs the required
+> Python packages and, on first start, offers to download the optional tools
+> (`nuclei`, nuclei templates, `subfinder`, Nmap, Metasploit) for you — the
+> Nmap and Metasploit installers will show a UAC prompt. Everything still works
+> if you skip the optional tools; the built-in Python engine is always available.
+>
+> Prefer the terminal? `python run.py` · `python run.py tools --install all` ·
+> `KaizerScan.cmd --install-tools` · `KaizerScan.cmd --install-tools nuclei,nmap`
+> — see [External tools](#external-tools).
+
 > KaizerScan is for systems you own or are explicitly authorised to test. It
 > never fires an exploit automatically, never performs denial of service, and
 > refuses public hosts until you confirm authorisation.
+
+**Related project:** [KaizerCap](https://github.com/prajwal7117/KaizerCap) — Windows-first network capture and interception workbench.
 
 ---
 
